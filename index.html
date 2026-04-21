@@ -1,0 +1,500 @@
+import React, { useState, useEffect } from 'react';
+import { Trophy, Download, Play, AlertCircle, CheckCircle2, XCircle, Flag, Snowflake, Volume2, VolumeX } from 'lucide-react';
+
+// ===== DỮ LIỆU CÂU HỎI =====
+const teamAData = [
+  { q: "Alkene có công thức chung là gì?", options: ["A. CnH2n+2", "B. CnH2n", "C. CnH2n-2", "D. CnH2n-6"], a: "B" },
+  { q: "PVC được sản xuất từ monomer nào?", options: ["A. Propylene", "B. Ethylene", "C. Styrene", "D. Vinyl chloride"], a: "D" },
+  { q: "2-chlorobutane + NaOH (t°) tạo ra sản phẩm chính là?", options: ["A. Butan-1-ol", "B. Butan-2-ol", "C. Butene", "D. Butanal"], a: "B" },
+  { q: "Loại alcohol nào bị CuO oxi hóa tạo aldehyde?", options: ["A. Alcohol bậc 2", "B. Alcohol bậc 1", "C. Alcohol bậc 3", "D. Phenol"], a: "B" },
+  { q: "Chất nào sau đây là alcohol thơm?", options: ["A. Phenol", "B. Cresol", "C. Benzyl alcohol", "D. Methanol"], a: "C" }
+];
+
+const teamBData = [
+  { q: "Alcohol có %O = 26.67% là?", options: ["A. Propanol (C3H8O)", "B. Ethanol", "C. Methanol", "D. Butanol"], a: "A" },
+  { q: "Chất nào sau đây là dẫn xuất halogen?", options: ["A. CH4", "B. C2H6", "C. CH3Cl", "D. C6H6"], a: "C" },
+  { q: "Tên gọi của CH3-CH2-Cl là?", options: ["A. Chloromethane", "B. Chloroform", "C. Chloropropane", "D. Chloroethane"], a: "D" },
+  { q: "Arene còn được gọi là gì?", options: ["A. Alkane", "B. Hydrocarbon thơm", "C. Alkene", "D. Alkyne"], a: "B" },
+  { q: "Công thức chung của alcohol no, đơn chức, mạch hở là?", options: ["A. R-COOH", "B. R-CHO", "C. CnH2n+1OH", "D. R-O-R"], a: "C" }
+];
+
+// ===== ÂM THANH =====
+const correctSound = new Audio("https://www.soundjay.com/human/sounds/applause-01.mp3");
+const wrongSound = new Audio("https://www.soundjay.com/misc/sounds/fail-buzzer-01.mp3");
+const bgMusic = new Audio("https://upload.wikimedia.org/wikipedia/commons/3/34/Soundtrack_for_a_Puzzle_Game.ogg");
+bgMusic.loop = true;
+bgMusic.volume = 0.15; // Âm lượng nhạc nền để mức nhỏ vừa phải
+
+// ===== COMPONENT HỌC SINH KÉO CO =====
+const PullingStudent = ({ team, isLeft, delay, gender }) => {
+  const shirtColor = team === 'A' ? '#3b82f6' : '#ef4444'; // A: Xanh, B: Đỏ
+  const skirtColor = team === 'A' ? '#1e3a8a' : '#7f1d1d'; // Chân váy nữ: Xanh đậm / Đỏ sẫm
+  const pantsColor = '#1e293b'; // Quần nam: Xám đen
+  const skinColor = '#fcd34d'; // Màu da
+  const hairColor = '#0f172a'; // Màu tóc
+  const shoeColor = '#334155'; // Màu giày
+
+  return (
+    <svg 
+      width="60" height="70" viewBox="0 0 60 70" 
+      className={`filter drop-shadow-md ${isLeft ? 'animate-pull-left' : 'animate-pull-right'}`}
+      style={{ animationDelay: delay }}
+    >
+      <g transform={isLeft ? "" : "scale(-1, 1) translate(-60, 0)"}>
+        {/* Chân sau */}
+        <line x1="20" y1="38" x2="8" y2="60" stroke={gender === 'male' ? pantsColor : skinColor} strokeWidth="6" strokeLinecap="round"/>
+        {/* Chân trước */}
+        <line x1="20" y1="38" x2="40" y2="60" stroke={gender === 'male' ? pantsColor : skinColor} strokeWidth="6" strokeLinecap="round"/>
+        
+        {/* Giày */}
+        <ellipse cx="6" cy="62" rx="6" ry="3" fill={shoeColor} />
+        <ellipse cx="42" cy="62" rx="6" ry="3" fill={shoeColor} />
+
+        {/* Váy cho nữ / Quần đùi cho nam */}
+        {gender === 'female' ? (
+          // Chân váy: eo nhỏ, gấu váy xòe
+          <path d="M14 35 L28 35 L34 48 L10 48 Z" fill={skirtColor} stroke={skirtColor} strokeWidth="2" strokeLinejoin="round" />
+        ) : (
+          // Quần đùi nam
+          <path d="M14 35 L28 35 L26 45 L14 45 Z" fill={pantsColor} />
+        )}
+
+        {/* Tay sau */}
+        <line x1="24" y1="20" x2="52" y2="32" stroke={skinColor} strokeWidth="5" strokeLinecap="round"/>
+        
+        {/* Thân (Áo) */}
+        <path d="M14 16 L28 20 L26 38 L12 36 Z" fill={shirtColor} stroke={shirtColor} strokeWidth="2" strokeLinejoin="round"/>
+        
+        {/* Cổ áo trắng tạo điểm nhấn */}
+        <polygon points="20,18 24,19 22,23" fill="#ffffff" opacity="0.6"/>
+
+        {/* Tay trước */}
+        <line x1="18" y1="22" x2="46" y2="32" stroke={skinColor} strokeWidth="5" strokeLinecap="round"/>
+        
+        {/* Đầu */}
+        <circle cx="16" cy="12" r="9" fill={skinColor} />
+        
+        {/* Mắt */}
+        <circle cx="21" cy="10" r="1.5" fill="#000" />
+        
+        {/* Tóc */}
+        {gender === 'female' ? (
+          <>
+            {/* Tóc mái & đỉnh đầu */}
+            <path d="M7 14 C 7 -2, 25 -2, 25 14 Z" fill={hairColor} />
+            {/* Tóc đuôi ngựa bay trong gió */}
+            <path d="M7 10 Q -5 18 2 32 Q 8 20 10 10 Z" fill={hairColor} />
+          </>
+        ) : (
+          <>
+            {/* Tóc nam ngắn */}
+            <path d="M7 12 C 7 0, 25 0, 25 12 Z" fill={hairColor} />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+};
+
+export default function App() {
+  // ===== TRẠNG THÁI (STATE) =====
+  const [gameState, setGameState] = useState('start'); // start, playing, ended
+  const [indexA, setIndexA] = useState(0);
+  const [indexB, setIndexB] = useState(0);
+  const [ropePos, setRopePos] = useState(50); // 50 là giữa, 0 là A thắng, 100 là B thắng
+  const [scores, setScores] = useState({ A: { correct: 0, wrong: 0 }, B: { correct: 0, wrong: 0 } });
+  const [messages, setMessages] = useState({ A: null, B: null }); // Tin nhắn riêng cho từng đội
+  const [freezeTimer, setFreezeTimer] = useState({ A: 0, B: 0 }); // Thời gian bị đóng băng của 2 đội
+  const [winner, setWinner] = useState(null);
+  const [isMuted, setIsMuted] = useState(false);
+
+  // ===== XỬ LÝ NHẠC NỀN =====
+  useEffect(() => {
+    bgMusic.muted = isMuted;
+  }, [isMuted]);
+
+  const toggleMute = () => {
+    setIsMuted(!isMuted);
+  };
+
+  // ===== COUNTDOWN ĐÓNG BĂNG =====
+  useEffect(() => {
+    if (gameState !== 'playing') return;
+    const timer = setInterval(() => {
+      setFreezeTimer(prev => {
+        if (prev.A === 0 && prev.B === 0) return prev; // Không ai bị đóng băng thì giữ nguyên
+        return {
+          A: Math.max(0, prev.A - 1),
+          B: Math.max(0, prev.B - 1)
+        };
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [gameState]);
+
+  // ===== KIỂM TRA ĐIỀU KIỆN KẾT THÚC GAME =====
+  useEffect(() => {
+    if (gameState !== 'playing') return;
+
+    if (ropePos <= 0) {
+      endGame('A');
+    } else if (ropePos >= 100) {
+      endGame('B');
+    } else if (indexA >= teamAData.length && indexB >= teamBData.length) {
+      if (ropePos < 50) endGame('A');
+      else if (ropePos > 50) endGame('B');
+      else endGame('Hòa');
+    }
+  }, [ropePos, indexA, indexB, gameState]);
+
+  // ===== BẮT ĐẦU GAME =====
+  const startGame = () => {
+    setGameState('playing');
+    setIndexA(0);
+    setIndexB(0);
+    setRopePos(50);
+    setScores({ A: { correct: 0, wrong: 0 }, B: { correct: 0, wrong: 0 } });
+    setMessages({ A: null, B: null });
+    setFreezeTimer({ A: 0, B: 0 });
+    setWinner(null);
+    
+    // Bắt đầu phát nhạc nền
+    bgMusic.play().catch(() => console.log("Trình duyệt chặn tự động phát nhạc"));
+  };
+
+  // ===== XỬ LÝ TRẢ LỜI CỦA MỖI ĐỘI =====
+  const handleAnswer = (team, selectedOption) => {
+    // Chặn click nếu đội đang bị thông báo, bị đóng băng, hoặc đã hết câu hỏi
+    if (messages[team]) return;
+    if (freezeTimer[team] > 0) return;
+    if (team === 'A' && indexA >= teamAData.length) return;
+    if (team === 'B' && indexB >= teamBData.length) return;
+
+    // Đóng băng đội đối thủ 3 giây (ai bấm trước người đó có lợi)
+    const otherTeam = team === 'A' ? 'B' : 'A';
+    setFreezeTimer(prev => ({ ...prev, [otherTeam]: 3 }));
+
+    const currentData = team === 'A' ? teamAData[indexA] : teamBData[indexB];
+    const isCorrect = selectedOption.startsWith(currentData.a);
+
+    if (isCorrect) {
+      correctSound.play().catch(() => {});
+      setMessages(prev => ({ ...prev, [team]: { text: "✅ Đúng! Đã kéo dây.", type: 'success' } }));
+      setScores(prev => ({ ...prev, [team]: { ...prev[team], correct: prev[team].correct + 1 } }));
+      
+      // Đúng -> Dây kéo về đội mình
+      setRopePos(prev => team === 'A' ? Math.max(0, prev - 10) : Math.min(100, prev + 10));
+    } else {
+      wrongSound.play().catch(() => {});
+      setMessages(prev => ({ ...prev, [team]: { text: "❌ Sai rồi! Bị kéo ngược!", type: 'error' } }));
+      setScores(prev => ({ ...prev, [team]: { ...prev[team], wrong: prev[team].wrong + 1 } }));
+      
+      // Sai -> Dây kéo về đối thủ
+      setRopePos(prev => team === 'A' ? Math.min(100, prev + 10) : Math.max(0, prev - 10));
+    }
+
+    // Đợi 1.5s để hiển thị thông báo rồi chuyển câu tiếp theo
+    setTimeout(() => {
+      setMessages(prev => ({ ...prev, [team]: null }));
+      if (team === 'A') setIndexA(prev => prev + 1);
+      else setIndexB(prev => prev + 1);
+    }, 1500);
+  };
+
+  const endGame = (team) => {
+    setGameState('ended');
+    setWinner(team);
+    bgMusic.pause(); // Dừng nhạc nền khi kết thúc game
+    bgMusic.currentTime = 0;
+  };
+
+  // ===== XUẤT EXCEL (CSV) =====
+  const exportExcel = () => {
+    const csvContent = `\uFEFFĐội,Đúng,Sai\nĐội A,${scores.A.correct},${scores.A.wrong}\nĐội B,${scores.B.correct},${scores.B.wrong}`;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", "ket_qua_keo_co.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans flex flex-col items-center p-4">
+      {/* CSS Hiệu ứng Kéo co sinh động */}
+      <style>{`
+        @keyframes pull-left {
+          0%, 100% { transform: translateX(0) rotate(0deg); }
+          50% { transform: translateX(-4px) rotate(-3deg); }
+        }
+        @keyframes pull-right {
+          0%, 100% { transform: translateX(0) rotate(0deg); }
+          50% { transform: translateX(4px) rotate(3deg); }
+        }
+        .animate-pull-left { 
+          animation: pull-left 0.8s infinite ease-in-out; 
+          transform-origin: bottom center;
+        }
+        .animate-pull-right { 
+          animation: pull-right 0.8s infinite ease-in-out; 
+          transform-origin: bottom center;
+        }
+      `}</style>
+
+      <div className="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden mb-8">
+        {/* HEADER */}
+        <div className="bg-slate-800 text-white p-4 text-center relative overflow-hidden flex justify-center items-center">
+          <h1 className="text-3xl font-bold flex items-center justify-center gap-3 relative z-10">
+            <Trophy className="text-yellow-400" size={32} />
+            KÉO CO KIẾN THỨC ĐỐI KHÁNG
+            <Trophy className="text-yellow-400" size={32} />
+          </h1>
+          
+          {/* Nút bật/tắt âm thanh */}
+          <button 
+            onClick={toggleMute} 
+            className="absolute right-6 bg-slate-700 hover:bg-slate-600 p-2.5 rounded-full transition-colors z-20 text-white shadow-md border border-slate-600"
+            title={isMuted ? "Bật nhạc nền" : "Tắt nhạc nền"}
+          >
+            {isMuted ? <VolumeX size={24} className="text-red-400" /> : <Volume2 size={24} className="text-green-400" />}
+          </button>
+        </div>
+
+        <div className="p-6">
+          {/* MÀN HÌNH BẮT ĐẦU */}
+          {gameState === 'start' && (
+            <div className="text-center py-16 space-y-6">
+              <p className="text-xl text-slate-600 font-medium">Hai đội thi đấu cùng lúc! Trả lời đúng kéo dây về phía mình, <b>trả lời sai sẽ bị đối thủ kéo ngược lại ngay lập tức</b>.</p>
+              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 inline-block max-w-2xl mx-auto mb-4">
+                <p className="text-md text-blue-700 font-bold flex items-center justify-center gap-2">
+                  <Snowflake size={20} /> LUẬT MỚI: AI NHANH TAY HƠN?
+                </p>
+                <p className="text-sm text-slate-700 mt-2">
+                  Đội nào bấm chọn đáp án trước sẽ <b>đóng băng đối thủ trong 3 giây</b>. Đội bị đóng băng sẽ không thể trả lời cho đến khi hết thời gian phạt!
+                </p>
+              </div>
+              <button 
+                onClick={startGame}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-full font-bold text-2xl flex items-center gap-3 mx-auto transition-transform hover:scale-105 shadow-lg"
+              >
+                <Play fill="currentColor" size={28} /> BẮT ĐẦU TRẬN ĐẤU
+              </button>
+            </div>
+          )}
+
+          {/* MÀN HÌNH CHƠI GAME */}
+          {gameState === 'playing' && (
+            <div className="space-y-6">
+              
+              {/* THANH KÉO CO SINH ĐỘNG */}
+              <div className="relative h-36 bg-green-50 rounded-2xl border-4 border-green-300 overflow-hidden flex items-center shadow-inner mt-2">
+                {/* Nền sân cỏ sọc */}
+                <div className="absolute inset-0 opacity-30 bg-[repeating-linear-gradient(45deg,transparent,transparent_20px,#a3e635_20px,#a3e635_40px)]"></div>
+                
+                {/* Sợi dây thừng */}
+                <div className="absolute left-0 right-0 h-5 bg-[#8B4513] shadow-md top-1/2 -translate-y-1/2 border-y-2 border-[#5c2e0b]"></div>
+                
+                {/* Cột mốc điểm giữa */}
+              <div className="absolute left-1/2 top-0 bottom-0 w-2 bg-black/20 -translate-x-1/2 border-x border-white/50 z-0"></div>
+              
+              {/* Nhóm học sinh Đội A (Bên Trái - Áo Xanh) */}
+              <div 
+                className="absolute top-1/2 -translate-y-1/2 flex items-center transition-all duration-500 z-20 gap-1"
+                style={{ left: `calc(${ropePos}% - 190px)` }}
+              >
+                <PullingStudent team="A" isLeft={true} delay="0s" gender="male" />
+                <PullingStudent team="A" isLeft={true} delay="0.1s" gender="female" />
+                <PullingStudent team="A" isLeft={true} delay="0.2s" gender="male" />
+              </div>
+
+              {/* Nút thắt ruy băng đỏ (Knot) */}
+              <div 
+                className="absolute top-1/2 -translate-y-1/2 w-8 h-20 bg-red-600 border-4 border-yellow-400 rounded-lg shadow-xl transition-all duration-500 z-30 flex items-center justify-center"
+                style={{ left: `calc(${ropePos}% - 16px)` }}
+              >
+                <div className="w-full h-2 bg-yellow-400 opacity-50"></div>
+              </div>
+
+              {/* Nhóm học sinh Đội B (Bên Phải - Áo Đỏ) */}
+              <div 
+                className="absolute top-1/2 -translate-y-1/2 flex items-center transition-all duration-500 z-20 gap-1"
+                style={{ left: `calc(${ropePos}% + 20px)` }}
+              >
+                <PullingStudent team="B" isLeft={false} delay="0s" gender="male" />
+                <PullingStudent team="B" isLeft={false} delay="0.1s" gender="female" />
+                <PullingStudent team="B" isLeft={false} delay="0.2s" gender="male" />
+              </div>
+            </div>
+
+            {/* KHU VỰC CÂU HỎI SONG SONG (GRID 2 CỘT) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
+              
+              {/* === CỘT ĐỘI A === */}
+              <div className={`relative p-6 rounded-2xl border-4 shadow-md flex flex-col overflow-hidden transition-colors ${freezeTimer.A > 0 ? 'bg-cyan-50 border-cyan-300' : 'bg-blue-50 border-blue-300'}`}>
+                
+                {/* HIỆU ỨNG ĐÓNG BĂNG CHO ĐỘI A */}
+                  {freezeTimer.A > 0 && (
+                    <div className="absolute inset-0 bg-cyan-200/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center animate-in fade-in">
+                      <Snowflake className="text-blue-500 animate-spin-slow mb-2" size={80} />
+                      <h2 className="text-4xl font-black text-blue-700 drop-shadow-md tracking-wider">BỊ ĐÓNG BĂNG</h2>
+                      <p className="text-3xl font-bold text-white mt-2 bg-blue-600 px-6 py-2 rounded-full border-4 border-white shadow-lg">
+                        {freezeTimer.A} giây
+                      </p>
+                    </div>
+                  )}
+
+                  {/* THÔNG BÁO KẾT QUẢ ĐỘI A */}
+                {messages.A && (
+                  <div className="absolute inset-0 bg-white/90 rounded-xl z-20 flex flex-col items-center justify-center animate-in fade-in zoom-in duration-200">
+                    {messages.A.type === 'success' ? <CheckCircle2 className="text-green-500 mb-2" size={64} /> : <XCircle className="text-red-500 mb-2" size={64} />}
+                    <h2 className={`text-2xl font-bold text-center ${messages.A.type === 'success' ? 'text-green-600' : 'text-red-600'}`}>
+                      {messages.A.text}
+                    </h2>
+                  </div>
+                )}
+
+                <div className="flex justify-between items-center mb-4 border-b-2 border-blue-200 pb-4">
+                  <h2 className="text-2xl font-black text-blue-600 flex items-center gap-2">
+                    <Flag size={28} /> ĐỘI A (XANH)
+                  </h2>
+                  <span className="font-bold text-blue-500 bg-blue-100 px-3 py-1 rounded-full">
+                    Câu {Math.min(indexA + 1, teamAData.length)} / {teamAData.length}
+                  </span>
+                </div>
+
+                {indexA < teamAData.length ? (
+                  <>
+                    <div className="bg-white p-5 rounded-xl shadow-sm mb-6 flex-grow border border-blue-100">
+                      <p className="text-lg font-bold text-slate-800 leading-relaxed">
+                        {teamAData[indexA].q}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3">
+                      {teamAData[indexA].options.map((opt, i) => (
+                        <button
+                          key={i}
+                          onClick={() => handleAnswer('A', opt)}
+                          className="p-4 rounded-xl text-left font-semibold text-lg transition-all border-2 bg-white border-blue-100 hover:border-blue-500 hover:bg-blue-100 text-slate-700 shadow-sm active:scale-95"
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-grow flex flex-col items-center justify-center text-blue-400 font-bold text-xl h-full">
+                    <CheckCircle2 size={48} className="mb-2 text-blue-300" />
+                    Đã hoàn thành! Đang chờ đối thủ...
+                  </div>
+                )}
+              </div>
+
+              {/* === CỘT ĐỘI B === */}
+              <div className={`relative p-6 rounded-2xl border-4 shadow-md flex flex-col overflow-hidden transition-colors ${freezeTimer.B > 0 ? 'bg-cyan-50 border-cyan-300' : 'bg-red-50 border-red-300'}`}>
+                
+                {/* HIỆU ỨNG ĐÓNG BĂNG CHO ĐỘI B */}
+                  {freezeTimer.B > 0 && (
+                    <div className="absolute inset-0 bg-cyan-200/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center animate-in fade-in">
+                      <Snowflake className="text-blue-500 animate-spin-slow mb-2" size={80} />
+                      <h2 className="text-4xl font-black text-blue-700 drop-shadow-md tracking-wider">BỊ ĐÓNG BĂNG</h2>
+                      <p className="text-3xl font-bold text-white mt-2 bg-blue-600 px-6 py-2 rounded-full border-4 border-white shadow-lg">
+                        {freezeTimer.B} giây
+                      </p>
+                    </div>
+                  )}
+
+                  {/* THÔNG BÁO KẾT QUẢ ĐỘI B */}
+                {messages.B && (
+                  <div className="absolute inset-0 bg-white/90 rounded-xl z-20 flex flex-col items-center justify-center animate-in fade-in zoom-in duration-200">
+                    {messages.B.type === 'success' ? <CheckCircle2 className="text-green-500 mb-2" size={64} /> : <XCircle className="text-red-500 mb-2" size={64} />}
+                    <h2 className={`text-2xl font-bold text-center ${messages.B.type === 'success' ? 'text-green-600' : 'text-red-600'}`}>
+                      {messages.B.text}
+                    </h2>
+                  </div>
+                )}
+
+                <div className="flex justify-between items-center mb-4 border-b-2 border-red-200 pb-4">
+                  <span className="font-bold text-red-500 bg-red-100 px-3 py-1 rounded-full">
+                    Câu {Math.min(indexB + 1, teamBData.length)} / {teamBData.length}
+                  </span>
+                  <h2 className="text-2xl font-black text-red-600 flex items-center gap-2">
+                    ĐỘI B (ĐỎ) <Flag size={28} />
+                  </h2>
+                </div>
+
+                {indexB < teamBData.length ? (
+                  <>
+                    <div className="bg-white p-5 rounded-xl shadow-sm mb-6 flex-grow border border-red-100">
+                      <p className="text-lg font-bold text-slate-800 leading-relaxed text-right">
+                        {teamBData[indexB].q}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3">
+                      {teamBData[indexB].options.map((opt, i) => (
+                        <button
+                          key={i}
+                          onClick={() => handleAnswer('B', opt)}
+                          className="p-4 rounded-xl text-right font-semibold text-lg transition-all border-2 bg-white border-red-100 hover:border-red-500 hover:bg-red-100 text-slate-700 shadow-sm active:scale-95"
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-grow flex flex-col items-center justify-center text-red-400 font-bold text-xl h-full">
+                    <CheckCircle2 size={48} className="mb-2 text-red-300" />
+                    Đã hoàn thành! Đang chờ đối thủ...
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* MÀN HÌNH KẾT THÚC */}
+        {gameState === 'ended' && (
+          <div className="text-center py-10 space-y-6">
+            <Trophy className="mx-auto text-yellow-400 animate-bounce" size={100} />
+            <h2 className="text-5xl font-black text-slate-800 uppercase tracking-wider">
+              {winner === 'Hòa' ? 'TRẬN ĐẤU HÒA!' : `🏆 ĐỘI ${winner} CHIẾN THẮNG!`}
+            </h2>
+            
+            <div className="flex justify-center gap-8 mt-8">
+              <div className="bg-blue-50 p-8 rounded-2xl border-2 border-blue-300 min-w-[200px] shadow-sm transform transition hover:-translate-y-2">
+                <h3 className="text-blue-600 font-black text-2xl mb-4 border-b border-blue-200 pb-2">Đội A (Xanh)</h3>
+                <p className="text-green-600 font-bold text-xl">Đúng: {scores.A.correct}</p>
+                <p className="text-red-500 font-bold text-xl mt-2">Sai: {scores.A.wrong}</p>
+              </div>
+              <div className="bg-red-50 p-8 rounded-2xl border-2 border-red-300 min-w-[200px] shadow-sm transform transition hover:-translate-y-2">
+                <h3 className="text-red-600 font-black text-2xl mb-4 border-b border-red-200 pb-2">Đội B (Đỏ)</h3>
+                <p className="text-green-600 font-bold text-xl">Đúng: {scores.B.correct}</p>
+                <p className="text-red-500 font-bold text-xl mt-2">Sai: {scores.B.wrong}</p>
+              </div>
+            </div>
+
+            <div className="flex justify-center gap-6 mt-12">
+              <button 
+                onClick={startGame}
+                className="bg-slate-700 hover:bg-slate-800 text-white px-8 py-4 rounded-xl font-bold text-xl flex items-center gap-2 transition-colors shadow-lg"
+              >
+                🔄 Thi đấu lại
+              </button>
+              <button 
+                onClick={exportExcel}
+                className="bg-green-600 hover:bg-green-700 text-white px-8 py-4 rounded-xl font-bold text-xl flex items-center gap-2 transition-colors shadow-lg"
+              >
+                <Download size={24} /> Tải điểm Excel
+              </button>
+            </div>
+          </div>
+        )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
